@@ -12,7 +12,7 @@
 html,body{background:var(--zemin);color:var(--yazi)}
 body{font-family:"Segoe UI Variable Display","Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif;min-height:100dvh}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-.kap{max-width:480px;margin:0 auto;padding-bottom:120px;min-height:100dvh;position:relative}
+.kap{max-width:480px;margin:0 auto;padding-bottom:170px;min-height:100dvh;position:relative}
 .ust{padding:calc(22px + env(safe-area-inset-top)) 22px 0;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .logo{font-size:13px;letter-spacing:.2em;color:var(--soluk);text-transform:uppercase}
 .rozet{font-size:12px;padding:6px 10px;border-radius:20px;white-space:nowrap;background:#2a1d1d;color:var(--kirmizi)}
@@ -86,6 +86,7 @@ input.hata{border-color:var(--kirmizi)}
 .kvkk .kvkk-a{min-height:30px;border:0;color:var(--soluk);font-size:12px;font-weight:600;text-decoration:underline;padding:2px 6px}
 .kvkk button{flex:none;min-height:34px;padding:5px 12px;border-radius:12px;border:1px solid var(--vurgu);background:transparent;color:var(--vurgu);font-size:13px;font-weight:700}
 body.kvkk-var .cta{bottom:calc(var(--kvkk-h,0px) + 16px + env(safe-area-inset-bottom))}
+body.kvkk-var .kap{padding-bottom:calc(170px + var(--kvkk-h,0px))}
 body.kvkk-var .bln{bottom:calc(var(--kvkk-h,0px) + 98px + env(safe-area-inset-bottom))}
 /* asistan balonu (mevcut renkler) */
 .bln{position:fixed;z-index:7;right:16px;bottom:calc(98px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--vurgu);color:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.45)}
@@ -150,7 +151,7 @@ body:has(.sayfa.ac) .bln{display:none}
   <label for="ad">Ad soyad</label>
   <input id="ad" name="name" autocomplete="name" maxlength="40" placeholder="Adınız">
   <label for="tel">Telefon</label>
-  <input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="05xx xxx xx xx">
+  <input id="tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel" maxlength="24" placeholder="05xx xxx xx xx">
   <input class="gizli" id="site" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
   <p class="not">Telefonunuz yalnız randevunuz için berbere iletilir.</p>
   <div class="hata-yazi" id="hataYazi"></div>
@@ -163,7 +164,7 @@ body:has(.sayfa.ac) .bln{display:none}
   <div class="blu"><div><b id="blDukkan">&nbsp;</b><small>Sorularınızı yanıtlıyoruz</small></div><div class="blsag"><button class="blr" id="blRandevu" type="button">Randevu al</button><button class="blk" id="blKapat" aria-label="Kapat">&times;</button></div></div>
   <div class="bls" id="blSohbet"></div>
   <div class="bld" id="blDugme"></div>
-  <div class="blt" id="blTelKutu" hidden><label for="blTel">Telefon numaranız</label><input id="blTel" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="05xx xxx xx xx"></div>
+  <div class="blt" id="blTelKutu" hidden><label for="blTel">Telefon numaranız</label><input id="blTel" type="tel" inputmode="numeric" autocomplete="tel" maxlength="24" placeholder="05xx xxx xx xx"></div>
   <form class="bly" id="blForm"><input id="blGiris" autocomplete="off" placeholder="Sorunuzu yazın…"><button id="blGonder" type="submit">Gönder</button></form>
 </section>
 
