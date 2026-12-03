@@ -36,7 +36,7 @@
     var p = el('div'); p.id = 'secimEkrani';
     p.setAttribute('style', 'position:fixed;inset:0;z-index:9;background:var(--zemin);color:var(--yazi);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center');
     var h = el('p'); h.setAttribute('style', 'font-size:18px;font-weight:700;margin:0 0 6px'); h.textContent = 'Kimden randevu almak istersiniz?';
-    var b1 = el('button'); b1.textContent = 'Usta'; b1.onclick = function () { p.remove(); };
+    var b1 = el('button'); b1.textContent = String(c && c.usta_adi || 'Usta').slice(0, 30); b1.onclick = function () { p.remove(); };
     var b2 = el('button'); b2.textContent = String(c && c.eleman_adi || 'Eleman').slice(0, 30); b2.onclick = function () { location.href = adr; };
     [b1, b2].forEach(function (b) { b.setAttribute('style', 'width:100%;max-width:320px;padding:14px;border-radius:14px;font-weight:600;font-size:16px;background:var(--vurgu);color:var(--zemin)'); });
     p.appendChild(h); p.appendChild(b1); p.appendChild(b2);
