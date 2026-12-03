@@ -4,4 +4,4 @@ window.RANDEVU_API = 'https://script.google.com/macros/s/AKfycby-urLgU47jaaCYQhm
 
 window.ASISTAN_API = 'https://script.google.com/macros/s/AKfycby-urLgU47jaaCYQhmRrfguRgtNQU_FfBmcUKGbrJWSV2PN_AHsUG9e3xlrxVO5ZCFk/exec';
 window.KOLTUK = 'usta';
-window.ELEMAN_SAYFA = '';
+window.ELEMAN_SAYFA = 'https://adiguzelkuafor2.github.io/adiguzel-eleman/';
