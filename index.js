@@ -2,6 +2,7 @@
   var API = (window.RANDEVU_API || '').trim();
   var DENEME = !API && /[?&]deneme=1(&|$)/.test(location.search);
   var AYAR_YOK = !API && !DENEME;
+  var KOLTUK = window.KOLTUK === 'eleman' ? 'eleman' : 'usta';   // yalnız eleman sayfasında istek koltuk taşır (usta = eski davranış)
   var AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   var GUN_K = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
   var GUN_U = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
@@ -18,13 +19,28 @@
   function get(p) {
     if (AYAR_YOK) return new Promise(function () {});
     if (DENEME) return Promise.resolve(sahte.get(p));
+    if (KOLTUK === 'eleman') p = Object.assign({}, p, { koltuk: 'eleman' });
     var q = Object.keys(p).map(function (k) { return k + '=' + encodeURIComponent(p[k]); }).join('&');
     return fetch(API + '?' + q).then(function (r) { return r.json(); });
   }
   function post(b) {
     if (AYAR_YOK) return new Promise(function () {});
     if (DENEME) return new Promise(function (ok) { setTimeout(function () { ok(sahte.post(b)); }, 600); });
+    if (KOLTUK === 'eleman') b = Object.assign({}, b, { koltuk: 'eleman' });
     return fetch(API, { method: 'POST', body: JSON.stringify(b) }).then(function (r) { return r.json(); });
+  }
+  // ELEMAN_SAYFA doluysa (ve bu usta sayfasıysa) açılışta Usta/Eleman seçimi; boşsa HİÇ görünmez (1. sürüm davranışı)
+  function secimEkrani(c) {
+    var adr = String(window.ELEMAN_SAYFA || '');
+    if (KOLTUK === 'eleman' || !/^https:\/\/[^\s"'<>]+$/.test(adr)) return;
+    var p = el('div'); p.id = 'secimEkrani';
+    p.setAttribute('style', 'position:fixed;inset:0;z-index:9;background:var(--zemin);color:var(--yazi);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center');
+    var h = el('p'); h.setAttribute('style', 'font-size:18px;font-weight:700;margin:0 0 6px'); h.textContent = 'Kimden randevu almak istersiniz?';
+    var b1 = el('button'); b1.textContent = 'Usta'; b1.onclick = function () { p.remove(); };
+    var b2 = el('button'); b2.textContent = String(c && c.eleman_adi || 'Eleman').slice(0, 30); b2.onclick = function () { location.href = adr; };
+    [b1, b2].forEach(function (b) { b.setAttribute('style', 'width:100%;max-width:320px;padding:14px;border-radius:14px;font-weight:600;font-size:16px;background:var(--vurgu);color:var(--zemin)'); });
+    p.appendChild(h); p.appendChild(b1); p.appendChild(b2);
+    document.body.appendChild(p);
   }
   var sahte = {
     bugun: function () { var t = new Date(); return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); },
@@ -137,6 +153,16 @@
   $('perde').onclick = sayfaKapat;
   $('degistir').onclick = sayfaKapat;
 
+  // Telefon görünümü 0532 123 45 67 (4-3-2-2); kayıtta yalnız rakam. Yapıştırılan +90 / 90 öneki ve başındaki 0'sız 5xx düzenlenir.
+  function telBicim(h) {
+    var r = String(h || '').replace(/\D/g, '');
+    if (r.length >= 12 && r.indexOf('90') === 0) r = r.slice(2);
+    if (r.charAt(0) === '5') r = '0' + r;
+    r = r.slice(0, 11);
+    return [r.slice(0, 4), r.slice(4, 7), r.slice(7, 9), r.slice(9, 11)].filter(Boolean).join(' ');
+  }
+  function telBagla(el) { el.addEventListener('input', function () { el.value = telBicim(el.value); }); }
+
   // Ad: yalnız harf, boşluk, nokta, kesme, tire; 2-40 karakter, en az 2 harf (sunucudaki kuralın aynısı)
   function adGecerli(a) {
     a = a.replace(/\s+/g, ' ').trim();
@@ -238,6 +264,8 @@
   // ------------------------------------------------ ASİSTAN BALONU (ayar.js'de ASISTAN_API tanımlıysa görünür)
   // Randevu balonun KENDİ sohbetinde alınır (akış sunucuda yürür, akis nesnesi burada tutulur); siteye yönlendirme yok.
   var AS = window.ASISTAN_API, ASISTAN = typeof AS === 'string';
+  // Eleman sayfasında SINIRLI balon (Çıra 26.11, kurucu 18.11): sunucuya/asistana HİÇ istek yok; yalnız sayfadaki bilgiden sabit cevap + Randevu al (tek asistan durumu karışmaz)
+  var SINIRLI = KOLTUK === 'eleman';
   var AY_K = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
   var HIZLI = ['Fiyatlar', 'Adres', 'Çalışma saatleri'];
   var bl = { acildi: false, aktif: false, telefon: '', son: '', anlasilmayan: '', akis: null, gorulen: {}, rozet: 0, oturum: '' };
@@ -280,6 +308,7 @@
   }
   var BL_BILGI = 'Hizmeti iyileştirmek için sorularınız adınız ve telefonunuz olmadan kaydedilir.';
   function blBilgiGoster() {
+    if (SINIRLI) return; // eleman balonu sunucuya hiçbir şey göndermez; "kaydedilir" cümlesi orada yanlış olurdu (Madde 3.1)
     var var_ = false;
     try { var_ = !!localStorage.getItem('lonca_balon_bilgi'); } catch (x) {}
     if (var_) return;
@@ -343,9 +372,25 @@
     });
     $('blSohbet').scrollTop = 1e9; // düğmeler sohbet alanını daraltır; son mesaj görünür kalsın
   }
+  var BL_SINIRLI_DUGME = ['Fiyatlar', 'Adres', 'Çalışma saatleri', 'Randevu al'];
+  function blRandevuyaGit() { blKapat(); var k = $('secim'); if (k && k.scrollIntoView) k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  function blSinirliCevap(m, sessiz) {
+    var n = blNorm(m), b = d.bilgi, yazi;
+    if (/randevu/.test(n)) { blBaloncuk('asi', 'Randevuyu bu sayfadan hizmet, gün ve saat seçerek alırsınız; sizi oraya götürüyorum.'); blDugmeCiz(BL_SINIRLI_DUGME, false); blRandevuyaGit(); return; }
+    if (n === 'merhaba' && !b) yazi = 'Merhaba! Fiyat, adres ve çalışma günleri hakkında bilgi verebilirim; randevuyu bu sayfadan alırsınız.';
+    else if (!b) yazi = 'Bilgiler yükleniyor, biraz sonra tekrar deneyin.';
+    else if (/fiyat|ucret|hizmet|kac tl|ne kadar/.test(n)) yazi = (b.hizmetler || []).map(function (h) { return h.ad + (h.fiyat ? ': ' + fiyatYaz(h.fiyat) : '') + ' (' + h.sure + ' dk)'; }).join('\n') || 'Fiyat bilgisi şu an yok.';
+    else if (/adres|nerede|konum|yol/.test(n)) yazi = b.adres ? 'Adres: ' + b.adres : 'Adres bilgisi şu an yok.';
+    else if (/saat|calisma|acik|kapali|gun/.test(n)) { var ac = [], gor = {}; (b.gunler || []).forEach(function (g) { if (g.acik && !gor[g.gun]) { gor[g.gun] = 1; ac.push(GUN_U[g.gun]); } }); yazi = (ac.length ? 'Açık günler: ' + ac.join(', ') + '. ' : '') + 'Saatleri randevu ekranında günü seçince görürsünüz.'; }
+    else if (n === 'merhaba') { if (sessiz && bl.ilkSus) { bl.ilkSus = false; blDugmeCiz(BL_SINIRLI_DUGME, false); return; } yazi = 'Merhaba! Fiyat, adres ve çalışma günleri hakkında bilgi verebilirim; randevuyu bu sayfadan alırsınız.'; }
+    else yazi = 'Bu konuda yardımcı olamıyorum; fiyat, adres ve çalışma günlerini sorabilir ya da randevu alabilirsiniz.';
+    bl.ilkSus = false;
+    blBaloncuk('asi', yazi); blDugmeCiz(BL_SINIRLI_DUGME, false);
+  }
   function blGonderMetin(m, sessiz, baslat) {
     bl.son = m;
     if (!sessiz) blBaloncuk('ben', m);
+    if (SINIRLI) { blSinirliCevap(m, sessiz); return; }
     if (!bl.aktif) { bl.aktif = true; try { localStorage.setItem('lonca_aktif', '1'); } catch (x) {} }
     $('blGonder').disabled = true;
     var g = { metin: m, telefon: blTelefon(), oturum: bl.oturum };
@@ -367,7 +412,7 @@
   }
   // ustanın cevabı ve randevu kararları: oturum (ve varsa telefon) ile sorulur; görülen mesaj kimlikleri hatırlanır
   function blGelen() {
-    if (!bl.aktif) return;
+    if (SINIRLI || !bl.aktif) return;
     var t = blTelefon();
     blIstek('/musteri/gelen?oturum=' + encodeURIComponent(bl.oturum)).then(function (r) {
       var acik = $('blp').classList.contains('ac'), yeni = 0;
@@ -385,7 +430,7 @@
     if (document.visibilityState !== 'hidden') blGelen();
     setTimeout(blYokla, $('blp').classList.contains('ac') ? 10000 : 30000);
   }
-  if (ASISTAN && !(bl.oturum = blOturumUret())) {
+  if (ASISTAN && !SINIRLI && !(bl.oturum = blOturumUret())) {
     // G4: güvenli rastgele sayı yoksa balon çalışmaz; sade uyarı verilir
     $('bln').hidden = false;
     $('bln').onclick = function () { alert('Bu tarayıcıda sohbet açılamıyor. Randevu için lütfen formu kullanın.'); };
@@ -395,7 +440,7 @@
     $('bln').hidden = false;
     $('bln').onclick = blAc;
     $('blKapat').onclick = blKapat;
-    $('blRandevu').onclick = function () { blGonderMetin('Randevu al', false, true); };
+    $('blRandevu').onclick = function () { if (SINIRLI) blRandevuyaGit(); else blGonderMetin('Randevu al', false, true); };
     $('blForm').onsubmit = function (e) {
       e.preventDefault();
       var m = $('blGiris').value.trim(); if (!m) return;
@@ -443,13 +488,15 @@
 
   // ------------------------------------------------ açılış
   if (DENEME) $('deneme').hidden = false;
+  telBagla($('tel')); telBagla($('blTel'));
   kvkkCiz();
-  try { var k = kisiOku(localStorage.getItem('randevu_kisi'), Date.now()); if (k) { $('ad').value = k.ad || ''; $('tel').value = k.tel || ''; } else localStorage.removeItem('randevu_kisi'); } catch (x) {}
+  try { var k = kisiOku(localStorage.getItem('randevu_kisi'), Date.now()); if (k) { $('ad').value = k.ad || ''; $('tel').value = telBicim(k.tel || ''); } else localStorage.removeItem('randevu_kisi'); } catch (x) {}
   if (AYAR_YOK) {
     document.body.innerHTML = '<p style="padding:48px 24px;text-align:center;font-size:16px">Randevu sistemi şu an açılamıyor. Lütfen dükkânı arayın.</p>';
   } else get({ islem: 'bilgi' }).then(function (c) {
     if (!c.ok) throw new Error(c.hata);
     d.bilgi = c;
+    secimEkrani(c);
     kvkkGunYaz(c.saklaGun);
     document.title = (c.dukkan ? c.dukkan + ' · ' : '') + 'Randevu al';
     $('dukkan').textContent = c.dukkan || ''; $('blDukkan').textContent = c.dukkan || '';
