@@ -53,9 +53,9 @@
         return { ok: true, dukkan: 'Adıgüzel Kuaför', adres: '[adres]', telefon: '[telefon]', simdiAcik: true,
           hizmetler: [{ id: 'sac', ad: 'Saç', sure: 30, fiyat: '400' }, { id: 'sakal', ad: 'Sakal', sure: 20, fiyat: '200' }, { id: 'sac-sakal', ad: 'Saç + sakal', sure: 45, fiyat: '550' }], gunler: gunler };
       }
-      var s = [], tohum = +p.tarih.replace(/-/g, '') % 7;
-      for (var m = 540; m + 30 <= 1200; m += 30) { if (m >= 720 && m < 780) continue; if ((m / 30 + tohum) % 4 === 0) continue; s.push(('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2)); }
-      return { ok: true, tarih: p.tarih, saatler: s };
+      var s = [], dolu = [], tohum = +p.tarih.replace(/-/g, '') % 7;
+      for (var m = 540; m + 30 <= 1200; m += 30) { if (m >= 720 && m < 780) continue; var sa = ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); if ((m / 30 + tohum) % 4 === 0) dolu.push(sa); else s.push(sa); }
+      return { ok: true, tarih: p.tarih, saatler: s, dolu: dolu };
     },
     post: function (b) {
       var h = d.bilgi.hizmetler.filter(function (x) { return x.id === b.hizmet; })[0];
@@ -76,9 +76,10 @@
   // ------------------------------------------------ çizim
   function hizmetleriCiz() {
     var kap = $('hizmetler'); kap.innerHTML = '';
-    var hz = d.bilgi.hizmetler;
-    hz.forEach(function (h, i) {
-      var genis = hz.length % 2 === 1 && i === hz.length - 1;
+    var hz = d.bilgi.hizmetler.slice(), genisH = null;
+    if (hz.length % 2 === 1) { genisH = hz.pop(); hz.unshift(genisH); }   // tek sayıda hizmette sonuncu (ör. Saç + sakal) ÜSTTE tek kutu, kalanlar altta ikişerli
+    hz.forEach(function (h) {
+      var genis = h === genisH;
       var b = el('button', 'k' + (genis ? ' genis' : '') + (d.hizmet === h ? ' sec' : ''),
         '<b>' + kacis(h.ad) + '</b><span>' + kacis(h.sure) + ' dk' + (h.fiyat ? ' · ' + kacis(fiyatYaz(h.fiyat)) : '') + '</span>');
       b.onclick = function () { d.hizmet = h; d.saat = null; hizmetleriCiz(); saatleriYukle(); ctaCiz(); };
@@ -106,21 +107,26 @@
     get({ islem: 'bos', tarih: d.tarih, hizmet: d.hizmet.id }).then(function (c) {
       if (no !== d.istek) return;
       if (!c.ok) { kap.innerHTML = '<p class="bilgi">Saatler yüklenemedi.</p>'; return; }
-      saatleriCiz(c.saatler);
+      saatleriCiz(c.saatler, c.dolu);
     }).catch(function () { if (no === d.istek) kap.innerHTML = '<p class="bilgi">' + HATA.ag + '</p>'; });
   }
 
-  function saatleriCiz(liste) {
+  function saatleriCiz(bos, dolu) {
     var kap = $('saatler'); kap.innerHTML = '';
+    dolu = dolu || [];
+    var liste = bos.concat(dolu).sort();   // 'HH:mm' metin sıralaması saat sırasıdır
     if (!liste.length) { kap.innerHTML = '<p class="bilgi">Bu gün için boş saat kalmadı. Başka bir gün seçin.</p>'; return; }
+    if (!bos.length) kap.appendChild(el('p', 'bilgi', 'Bu gün için boş saat kalmadı. Başka bir gün seçin.'));
     var gruplar = [['Sabah', function (s) { return s < '12:00'; }], ['Öğleden sonra', function (s) { return s >= '12:00' && s < '17:00'; }], ['Akşam', function (s) { return s >= '17:00'; }]];
     gruplar.forEach(function (gr) {
       var l = liste.filter(gr[1]); if (!l.length) return;
       kap.appendChild(el('div', 'kume', gr[0]));
       var sira = el('div', 'saat');
       l.forEach(function (s) {
-        var b = el('button', 's' + (d.saat === s ? ' sec' : ''), saatGoster(s));
-        b.onclick = function () { d.saat = s; saatleriCiz(liste); ctaCiz(); };
+        var doluMu = dolu.indexOf(s) >= 0;
+        var b = el('button', 's' + (d.saat === s ? ' sec' : '') + (doluMu ? ' dolu' : ''), saatGoster(s));
+        if (doluMu) { b.disabled = true; b.setAttribute('aria-label', saatGoster(s) + ' dolu'); }
+        else b.onclick = function () { d.saat = s; saatleriCiz(bos, dolu); ctaCiz(); };
         sira.appendChild(b);
       });
       kap.appendChild(sira);
@@ -502,7 +508,7 @@
     $('dukkan').textContent = c.dukkan || ''; $('blDukkan').textContent = c.dukkan || '';
     var r = $('rozet'); r.hidden = false;
     r.className = 'rozet' + (c.simdiAcik ? ' acik' : ''); r.textContent = c.simdiAcik ? '● Şu an açık' : '● Şu an kapalı';
-    d.hizmet = c.hizmetler[0] || null;
+    d.hizmet = c.hizmetler.filter(function (h) { return /sa[çc]\s*(\+|ve|&|-)?\s*sakal/i.test(h.ad); })[0] || c.hizmetler[0] || null;   // varsayılan seçili: 'Saç + sakal' (kurucu 05.12.2026); yoksa ilk hizmet
     var ilk = c.gunler.filter(function (g) { return g.acik; })[0];
     d.tarih = ilk ? ilk.tarih : null;
     hizmetleriCiz(); gunleriCiz(); saatleriYukle(); ctaCiz();
